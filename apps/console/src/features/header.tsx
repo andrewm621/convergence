@@ -1,10 +1,10 @@
-import { Film, Info, KeyRound, LayoutList, Moon, Network, Radio, Sun, TriangleAlert, User, WifiOff } from "lucide-react";
+import { ChartNoAxesGantt, Film, Info, KeyRound, LayoutList, Moon, Network, Radio, Sun, TriangleAlert, User, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { promptForToken } from "@/client/auth";
 import { SCENARIOS, type ConnectionState, type PollerHealth, type ScenarioName } from "@/client/types";
-import { ACTING_AS, POLL_INTERVAL_MS } from "@/config";
+import { ACTING_AS, POLL_INTERVAL_MS, PUBLIC_READ_ONLY_NOTE } from "@/config";
 import { cn } from "@/lib/utils";
 import type { ViewMode } from "@/state/console-context";
 import { SCENARIO_META, SYNTHETIC_NOTE, scenarioMeta } from "./scenario-meta";
@@ -14,9 +14,9 @@ export function visibleScenarios(value: ScenarioName, live: boolean): ScenarioNa
 	return SCENARIOS.filter((name) => name === value || (!SCENARIO_META[name].hidden && !(live && SCENARIO_META[name].replayOnly)));
 }
 
-/** `compact`: the scenarios not open show as icons (named in their tooltip and to screen readers) below 2xl, to make room for Work | Map. Only the open one shows its kind until very wide screens, so four scenarios fit at 1920 (three, the live set, keep the kind at 2xl). */
-export function ScenarioSwitcher({ value, onChange, live = false, compact = false }: { value: ScenarioName; onChange(next: ScenarioName): void; live?: boolean; compact?: boolean }) {
-	const names = visibleScenarios(value, live);
+/** `only`: the public read-only view names one cell in its link, so the switcher shows just that scenario (as a label) and offers no other. `compact`: the scenarios not open show as icons (named in their tooltip and to screen readers) below 2xl, to make room for Work | Map. Only the open one shows its kind until very wide screens, so four scenarios fit at 1920 (three, the live set, keep the kind at 2xl). */
+export function ScenarioSwitcher({ value, onChange, live = false, compact = false, only = false }: { value: ScenarioName; onChange(next: ScenarioName): void; live?: boolean; compact?: boolean; only?: boolean }) {
+	const names = only ? [value] : visibleScenarios(value, live);
 	// With four tabs the ones not open wait for very wide screens to show their kind; three fit at 2xl.
 	const crowded = names.length > 3;
 	return (
@@ -53,9 +53,10 @@ export function ScenarioSwitcher({ value, onChange, live = false, compact = fals
 const MODES: { value: ViewMode; label: string; icon: typeof Radio; hint: string }[] = [
 	{ value: "work", label: "Work", icon: LayoutList, hint: "What needs you, and where the rest of the work stands" },
 	{ value: "map", label: "Map", icon: Network, hint: "Who is building on which decision, as a graph" },
+	{ value: "process", label: "Process", icon: ChartNoAxesGantt, hint: "What each agent did over time, and where a decision change landed" },
 ];
 
-/** Work | Map: the new shell's two views. */
+/** Work | Map | Process: the new shell's views. Below 1440 px the buttons show as icons (named, with what each view shows, in their tooltip, and to screen readers), so three views fit the header at 1280. */
 export function ModeSwitcher({ value, onChange }: { value: ViewMode; onChange(next: ViewMode): void }) {
 	return (
 		<div role="radiogroup" aria-label="View" data-testid="mode-switcher" className="inline-flex shrink-0 items-center rounded-lg border bg-muted p-0.5">
@@ -67,15 +68,16 @@ export function ModeSwitcher({ value, onChange }: { value: ViewMode; onChange(ne
 						type="button"
 						role="radio"
 						aria-checked={active}
-						title={hint}
+						title={`${label} · ${hint}`}
 						onClick={() => onChange(mode)}
 						className={cn(
 							"inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+							"px-2.5 min-[1440px]:px-3",
 							active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
 						)}
 					>
 						<Icon className="size-3.5" aria-hidden />
-						{label}
+						<span className="sr-only min-[1440px]:not-sr-only">{label}</span>
 					</button>
 				);
 			})}
@@ -96,10 +98,14 @@ const CONNECTION_META: Record<ConnectionState, { text: string; tone: "success" |
 	polling: { text: `Polling every ${POLL_INTERVAL_MS / 1000} s`, tone: "warning", icon: TriangleAlert, hint: "The socket is unavailable, so the console is re-reading state over REST." },
 	offline: { text: "Offline", tone: "danger", icon: WifiOff, hint: "The Convergence API cannot be reached." },
 	unauthorized: { text: "Token refused", tone: "danger", icon: KeyRound, hint: "The Worker refused the access token. Enter it again." },
+	"not-public": { text: "Not in the public view", tone: "neutral", icon: KeyRound, hint: "The Worker does not list this cell for public reading." },
 };
 
-export function ConnectionBadge({ state }: { state: ConnectionState }) {
-	const meta = CONNECTION_META[state];
+/** The public read-only view reads the same Worker state by polling, with no token. */
+const READ_ONLY_LIVE = { text: "Live · read-only", hint: `Reading the Convergence Worker's state every ${POLL_INTERVAL_MS / 1000} s. ${PUBLIC_READ_ONLY_NOTE}` };
+
+export function ConnectionBadge({ state, readOnly = false }: { state: ConnectionState; readOnly?: boolean }) {
+	const meta = readOnly && state === "live" ? { ...CONNECTION_META.live, ...READ_ONLY_LIVE } : CONNECTION_META[state];
 	const Icon = meta.icon;
 	return (
 		<Badge tone={meta.tone} title={meta.hint} data-connection={state} role="status" className="h-7 px-2.5 text-[13px]">
@@ -151,6 +157,7 @@ export function Header({
 	connection,
 	poller = null,
 	live = false,
+	readOnly = false,
 	mode,
 	onMode,
 }: {
@@ -160,6 +167,8 @@ export function Header({
 	onMode?(next: ViewMode): void;
 	/** The live client, not the mock. */
 	live?: boolean;
+	/** The public read-only view: no token, no acting-as identity, one scenario, and a note that actions need the maintainer's token. */
+	readOnly?: boolean;
 	onScenario(next: ScenarioName): void;
 	connection: ConnectionState;
 	poller?: PollerHealth | null;
@@ -187,11 +196,11 @@ export function Header({
 				</div>
 				<div className="h-6 w-px shrink-0 bg-border" aria-hidden />
 				{mode && onMode && <ModeSwitcher value={mode} onChange={onMode} />}
-				<ScenarioSwitcher value={scenario} onChange={onScenario} live={live} compact={mode !== undefined} />
+				<ScenarioSwitcher value={scenario} onChange={onScenario} live={live} compact={mode !== undefined} only={readOnly} />
 				<div className="ml-auto flex shrink-0 items-center gap-3">
 					<PollerBadge poller={poller} />
-					<ConnectionBadge state={connection} />
-					{connection === "unauthorized" && (
+					<ConnectionBadge state={connection} readOnly={readOnly} />
+					{connection === "unauthorized" && !readOnly && (
 						<Button
 							variant="outline"
 							size="sm"
@@ -203,15 +212,22 @@ export function Header({
 							<KeyRound aria-hidden /> Enter token
 						</Button>
 					)}
-					<Badge tone="primary" className="h-7 px-2.5 text-[13px]" data-testid="acting-as">
-						<User aria-hidden className="size-3.5" />
-						{ACTING_AS}
-					</Badge>
+					{!readOnly && (
+						<Badge tone="primary" className="h-7 px-2.5 text-[13px]" data-testid="acting-as">
+							<User aria-hidden className="size-3.5" />
+							{ACTING_AS}
+						</Badge>
+					)}
 					<Button variant="ghost" size="icon-sm" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
 						{theme === "dark" ? <Sun /> : <Moon />}
 					</Button>
 				</div>
 			</header>
+			{readOnly && (
+				<div role="note" data-testid="public-note" className="shrink-0 border-b bg-muted px-4 py-1.5 text-[13px] text-muted-foreground">
+					{PUBLIC_READ_ONLY_NOTE}
+				</div>
+			)}
 			{note && (
 				<div role="note" data-testid="scenario-note" className="flex shrink-0 items-center gap-2 border-b bg-info/10 px-4 py-1.5 text-[13px] text-foreground">
 					<Info aria-hidden className="size-3.5 shrink-0 text-info" />
