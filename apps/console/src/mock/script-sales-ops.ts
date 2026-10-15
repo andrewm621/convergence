@@ -6,7 +6,7 @@ import type { Beat, MockScript } from "./beats";
 /**
  * Scenario B, the same loop on knowledge work (video script segment 10). Scranton Paper is a
  * fictional paper distributor. The definition of a qualified lead changes mid-flight: the forecast and
- * the playbook go stale, the glossary does not. One is revalidated, one takes a scoped exception.
+ * the SDR priorities go stale, the glossary does not. One is revalidated, one takes a scoped exception.
  */
 export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 	const v2 = bundle.docs.qualifiedLeadV2;
@@ -18,7 +18,7 @@ export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 		{
 			id: "start",
 			title: "Three agents running",
-			caption: "A Q4 pipeline forecast, an SDR playbook and an activity glossary, each built from the definitions it was handed.",
+			caption: "A Q4 pipeline forecast, the SDR weekly priorities and an activity glossary, each built from the definitions it was handed.",
 			async run({ session, drip }) {
 				await session.seedIfEmpty();
 				await session.startAgents(["wi3", "wi4", "wi5"]);
@@ -63,7 +63,7 @@ export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 		},
 		{
 			id: "commit-v2",
-			title: "v2 lands: forecast and playbook blocked",
+			title: "v2 lands: forecast and SDR priorities blocked",
 			caption: "Both were built on qualified-lead v1, so both are held. The glossary never used that definition, so it is left alone.",
 			async run({ session }) {
 				const record = currentSnapshot(await session.cell.state(), "qualified-lead");
@@ -74,7 +74,7 @@ export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 		{
 			id: "agents-push",
 			title: "Drafts come in",
-			caption: "The forecast and the playbook still count leads the v1 way, so they conflict with v2. The glossary is clean.",
+			caption: "The forecast and the SDR priorities still count leads the v1 way, so they conflict with v2. The glossary is clean.",
 			async run({ session, drip }) {
 				const state = await session.cell.state();
 				if (!state.workItems["WI-3"]?.headSha) {
@@ -112,7 +112,7 @@ export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 		},
 		{
 			id: "revalidate",
-			title: "Revalidate the playbook",
+			title: "Revalidate the SDR priorities",
 			caption: "Its agent is sent back with qualified-lead v2 and told exactly what changed.",
 			async run({ session, drip }) {
 				const wi = (await session.cell.state()).workItems["WI-4"];
@@ -129,7 +129,7 @@ export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 		{
 			id: "rerun-lands",
 			title: "Re-run lands: claims match",
-			caption: "The playbook now counts leads the v2 way, built on qualified-lead v2. Its checks pass. Ready to merge.",
+			caption: "The SDR priorities now count leads the v2 way, built on qualified-lead v2. Its checks pass. Ready to merge.",
 			async run({ session, drip }) {
 				await session.completeRerun("WI-4");
 				drip([["WI-4", "status", "Handed in a new draft, built on qualified-lead@2"]]);
@@ -139,7 +139,7 @@ export function salesOpsScript(bundle: SalesOpsScenario): MockScript {
 		{
 			id: "promote-all",
 			title: "All three merge",
-			caption: "Same gate, same audit log: the untouched glossary, the forecast on its exception and the revalidated playbook.",
+			caption: "Same gate, same audit log: the untouched glossary, the forecast on its exception and the revalidated SDR priorities.",
 			async run({ session }) {
 				for (const id of ["WI-5", "WI-3", "WI-4"]) await session.promoteNow(id);
 				return { select: "WI-3", tab: "actions" };
