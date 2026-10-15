@@ -527,7 +527,7 @@ html.rm #prog-dots i, html.rm #prog-worm { transition: none; }
 
   <div class="o3-word rv" style="left:80px;--t:1.9s"><b>Receipt</b><span>What the work was handed.</span></div>
   <div class="o3-word rv" style="left:760px;--t:4.1s"><b>Compare</b><span>When a decision changes.</span></div>
-  <div class="o3-word rv" style="left:1290px;--t:7.2s"><b>Gate</b><span>Block the merge until a person decides.</span></div>
+  <div class="o3-word rv" style="left:1290px;--t:7.2s"><b>Gate</b><span>Held until a person decides.</span></div>
 </section>
 
 <!-- ============ M1: memory vs decisions of record (copy is a draft: every string below is the slide's text) ============ -->
@@ -588,11 +588,11 @@ html.rm #prog-dots i, html.rm #prog-worm { transition: none; }
 <!-- ============ O5 ============ -->
 <section class="slide" data-id="O5" data-title="From here, it’s the deployed product." data-tag="GRAPHIC" data-tag-id="o5">
   <h1 class="h1 rv" style="top:118px;--t:.1s">From here, it’s the deployed product.</h1>
-  <p class="sub rv" style="top:250px;font-size:34px;--t:.7s">The agents are language models. The referee makes no model calls.</p>
+  <p class="sub rv" style="top:250px;font-size:34px;--t:.7s">The agents are language models. Everything after this is labelled LIVE, SEEDED or REPLAY.</p>
   <p class="sub rv live-only" style="top:306px;font-size:32px;--t:.9s">This next part is the deployed product; today it runs in replay or live.</p>
   <div class="o5-row rv" style="top:440px;--t:1.6s"><span class="o5-tag live" id="o5live">LIVE</span><span>A real run: real agents, the deployed Worker.</span></div>
   <div class="o5-row rv" style="top:560px;--t:2.4s"><span class="o5-tag seeded">SEEDED</span><span>Synthetic data from a fixture. No model behind it.</span></div>
-  <div class="o5-row rv" style="top:680px;--t:3.2s"><span class="o5-tag replay" id="o5replay">REPLAY</span><span>A recorded event log, re-driven through the same engine.</span></div>
+  <div class="o5-row rv" style="top:680px;--t:3.2s"><span class="o5-tag replay" id="o5replay">REPLAY</span><span>A scripted event log, run through the same rule code.</span></div>
 </section>
 
 <!-- ============ K1: same rule, beyond code ============ -->
@@ -642,7 +642,7 @@ html.rm #prog-dots i, html.rm #prog-worm { transition: none; }
 </section>
 
 <!-- ============ C2 ============ -->
-<section class="slide" data-id="C2" data-title="Next: conflicts of meaning." data-tag="GRAPHIC" data-tag2="designed, not built">
+<section class="slide" data-id="C2" data-title="Next: conflicts of meaning." data-tag="GRAPHIC" data-tag2="an idea, not designed or built">
   <h1 class="h1 rv" style="top:118px;--t:.1s">Next: conflicts of meaning.</h1>
   <div class="card c2-card rv" style="left:80px;--t:.8s;--dx:-120px;--dy:0">
     <div class="name">pricing <span class="chip ok mono" style="font-size:24px">v3</span><span class="chip ok" style="font-family:var(--font-sans)">accepted</span></div>
@@ -659,7 +659,7 @@ html.rm #prog-dots i, html.rm #prog-worm { transition: none; }
   <div class="card c2-rec rv" style="--t:3.2s;--dy:10px">
     <div class="t">conflict</div>
     <span class="chip warn">contradiction</span>
-    <span class="chip mute">found by rule</span>
+    <span class="chip mute">flagged by rule</span>
     <span class="chip">open</span>
   </div>
 </section>
@@ -713,10 +713,10 @@ html.rm #prog-dots i, html.rm #prog-worm { transition: none; }
     <div class="n1-cv rv" style="grid-row:2;grid-column:3;--t:1.25s;--dx:-20px;--dy:0">Versions decisions</div>
     <div class="n1-git rv" style="grid-row:3;grid-column:1;--t:1.70s;--dx:-30px;--dy:0">Flags conflicting lines</div>
     <div class="flow-edge" style="grid-row:3;grid-column:2;--t:1.90s"></div>
-    <div class="n1-cv rv" style="grid-row:3;grid-column:3;--t:2.05s;--dx:-20px;--dy:0">Flags conflicting assumptions</div>
+    <div class="n1-cv rv" style="grid-row:3;grid-column:3;--t:2.05s;--dx:-20px;--dy:0">Flags work built on a replaced decision</div>
     <div class="n1-git rv" style="grid-row:4;grid-column:1;--t:2.50s;--dx:-30px;--dy:0">CI checks the code still builds</div>
     <div class="flow-edge" style="grid-row:4;grid-column:2;--t:2.70s"></div>
-    <div class="n1-cv rv" style="grid-row:4;grid-column:3;--t:2.85s;--dx:-20px;--dy:0">Checks the work still fits what was decided</div>
+    <div class="n1-cv rv" style="grid-row:4;grid-column:3;--t:2.85s;--dx:-20px;--dy:0">Checks the work was built on the current decision</div>
     <div class="n1-git rv" style="grid-row:5;grid-column:1;--t:3.30s;--dx:-30px;--dy:0">A pull request waits for review</div>
     <div class="flow-edge" style="grid-row:5;grid-column:2;--t:3.50s"></div>
     <div class="n1-cv rv" style="grid-row:5;grid-column:3;--t:3.65s;--dx:-20px;--dy:0">Stale work waits for the decision owner</div>
@@ -770,7 +770,7 @@ html.rm #prog-dots i, html.rm #prog-worm { transition: none; }
   <div class="abs rv" style="left:80px;top:760px;font-size:36px;--t:2.2s">
     <div style="font-size:40px">Try it: the link is in the README.</div>
     <div id="q1url" hidden></div>
-    <div style="color:var(--muted-foreground);margin-top:10px">Add <span class="mono" style="color:var(--info)">?mock=1</span> to run it in replay, no credentials needed.</div>
+    <div style="color:var(--muted-foreground);margin-top:10px">The README link opens it in replay. No account, no keys.</div>
   </div>
 </section>
 </div>
