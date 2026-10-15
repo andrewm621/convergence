@@ -9,6 +9,8 @@ Convergence is a deterministic reconciliation control plane for concurrent human
 
 **The spec is [`docs/PRD.md`](docs/PRD.md).** Read §4 (contracts and rules R1–R9), §5 (architecture and repo layout) and §9 (build plan) before changing anything. The PRD wins over your assumptions; if you think it's wrong, say so in your task channel (or in the PR) and don't silently diverge.
 
+**Shared discussion notes:** [`docs/project-direction-notes.md`](docs/project-direction-notes.md) captures the owner's October 14 framing, observations and presentation ideas, with proposals and open questions labelled separately. Read it for context when working on messaging, presentation or future architecture. It supplements the spec; it does not amend the protocol, authorize a rewrite or expand an assigned task.
+
 This is a contest entry with a hard deadline: **Wed 2026-10-14, 11:59 PM PT.** Prefer working and demonstrable over complete.
 
 ## Task board
