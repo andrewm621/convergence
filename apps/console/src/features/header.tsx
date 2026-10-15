@@ -177,7 +177,7 @@ export function Header({
 	const { note, noteLead = SYNTHETIC_NOTE } = scenarioMeta(scenario, live);
 	return (
 		<>
-			<header className="flex h-14 shrink-0 items-center gap-4 border-b bg-card px-4">
+			<header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-4 py-2">
 				<div className="flex shrink-0 items-center gap-2.5">
 					<div className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground" aria-hidden>
 						<span className="text-[15px] leading-none font-bold">Δ</span>
@@ -197,7 +197,7 @@ export function Header({
 				<div className="h-6 w-px shrink-0 bg-border" aria-hidden />
 				{mode && onMode && <ModeSwitcher value={mode} onChange={onMode} />}
 				<ScenarioSwitcher value={scenario} onChange={onScenario} live={live} compact={mode !== undefined} only={readOnly} />
-				<div className="ml-auto flex shrink-0 items-center gap-3">
+				<div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
 					<PollerBadge poller={poller} />
 					<ConnectionBadge state={connection} readOnly={readOnly} />
 					{connection === "unauthorized" && !readOnly && (

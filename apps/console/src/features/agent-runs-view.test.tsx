@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { AgentActivity } from "contracts";
+import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -60,6 +61,7 @@ describe("a staged cell opened after its agents ran", () => {
 		await waitFor(() => expect(state.getState().ready).toBe(true));
 		await state.jump(1); // the agents start: work items with forks and heads
 
+		await userEvent.click(screen.getByRole("button", { name: "Show agent output" }));
 		const stream = await screen.findByRole("log");
 		await waitFor(() => expect(within(stream).getAllByText(/from (one|two)/)).toHaveLength(4));
 		expect(screen.getByText("4 lines")).toBeInTheDocument();
@@ -89,6 +91,7 @@ describe("a staged cell opened after its agents ran", () => {
 		await waitFor(() => expect(agentRuns).toHaveBeenCalled());
 		for (const [items] of agentRuns.mock.calls) expect(items.every((i) => /^WI-\d+$/.test(i.id) && i.forkRepo.length > 0)).toBe(true);
 		expect(screen.getByText("0 lines")).toBeInTheDocument();
-		expect(screen.getByText(/No agent output yet/)).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Show agent output" }));
+		expect(screen.getByText(/No agent output yet/)).toBeVisible();
 	});
 });

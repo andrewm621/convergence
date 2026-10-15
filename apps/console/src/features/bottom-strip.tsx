@@ -1,8 +1,9 @@
 import type { AgentActivity } from "contracts";
 import { verifyChain } from "delta-core";
-import { Activity, AlertTriangle, Info, MessageSquareText, ShieldCheck, ShieldX, Terminal } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Activity, AlertTriangle, ChevronDown, ChevronUp, Info, MessageSquareText, ShieldCheck, ShieldX, Terminal } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ReasonChip } from "@/components/status";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatTime, shortHash } from "@/lib/format";
 import { primaryReason } from "@/lib/reasons";
@@ -18,10 +19,12 @@ const KIND_META: Record<AgentActivity["kind"], { icon: typeof Terminal; label: s
 };
 
 export function BottomStrip() {
+	const [activityOpen, setActivityOpen] = useState(false);
+	const [auditOpen, setAuditOpen] = useState(false);
 	return (
-		<div className="grid h-[176px] shrink-0 grid-cols-2 divide-x border-t bg-card">
-			<ActivityStream />
-			<LedgerTail />
+		<div className={cn("grid shrink-0 grid-cols-2 divide-x border-t bg-card", (activityOpen || auditOpen) && "h-[176px]")}>
+			<ActivityStream open={activityOpen} onToggle={() => setActivityOpen((value) => !value)} />
+			<LedgerTail open={auditOpen} onToggle={() => setAuditOpen((value) => !value)} />
 		</div>
 	);
 }
@@ -37,7 +40,8 @@ function StripHeader({ icon: Icon, title, children }: { icon: typeof Activity; t
 }
 
 /** Live agent output, newest at the bottom. It sticks to the bottom unless you scroll up to read. */
-function ActivityStream() {
+function ActivityStream({ open, onToggle }: { open: boolean; onToggle(): void }) {
+	const panelId = useId();
 	const { view, select } = useConsole();
 	const scroller = useRef<HTMLDivElement>(null);
 	const pinned = useRef(true);
@@ -45,14 +49,19 @@ function ActivityStream() {
 	useEffect(() => {
 		const el = scroller.current;
 		if (el && pinned.current) el.scrollTop = el.scrollHeight;
-	}, [view.activity.length]);
+	}, [view.activity.length, open]);
 
 	return (
-		<section aria-label="Agents at work" className="flex min-h-0 flex-col">
+		<section aria-label="Agents at work" className="flex min-h-0 min-w-0 flex-col">
 			<StripHeader icon={Activity} title="Agents at work">
 				<span className="text-xs text-muted-foreground">{view.activity.length} lines</span>
+				<Button variant="ghost" size="icon-sm" aria-label={open ? "Hide agent output" : "Show agent output"} aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
+					{open ? <ChevronDown /> : <ChevronUp />}
+				</Button>
 			</StripHeader>
 			<div
+				id={panelId}
+				hidden={!open}
 				ref={scroller}
 				role="log"
 				aria-live="off"
@@ -63,7 +72,7 @@ function ActivityStream() {
 				}}
 			>
 				{view.activity.length === 0 ? (
-					<p className="font-sans text-[13px] text-muted-foreground">No agent output yet. When agents run, their stream appears here.</p>
+					<p className="font-sans text-[13px] text-muted-foreground">No agent output yet. Run state remains visible on the work cards.</p>
 				) : (
 					view.activity.map((line, index) => {
 						const meta = KIND_META[line.kind];
@@ -113,13 +122,14 @@ function useChainVerdict(): Chain {
 }
 
 /** The append-only, hash-chained audit log, newest first. The badge re-derives every hash in the browser. */
-function LedgerTail() {
+function LedgerTail({ open, onToggle }: { open: boolean; onToggle(): void }) {
+	const panelId = useId();
 	const { view, select } = useConsole();
 	const verdict = useChainVerdict();
 	const lines = useMemo(() => [...view.ledger].reverse().slice(0, 60), [view.ledger]);
 
 	return (
-		<section aria-label="Audit log" className="flex min-h-0 flex-col">
+		<section aria-label="Audit log" className="flex min-h-0 min-w-0 flex-col">
 			<StripHeader icon={ShieldCheck} title="Audit log">
 				{verdict.state === "ok" && view.ledger.length > 0 && (
 					<Badge
@@ -136,8 +146,11 @@ function LedgerTail() {
 					</Badge>
 				)}
 				{verdict.state === "checking" && <Badge tone="neutral">verifying</Badge>}
+				<Button variant="ghost" size="icon-sm" aria-label={open ? "Hide audit details" : "Show audit details"} aria-expanded={open} aria-controls={panelId} onClick={onToggle}>
+					{open ? <ChevronDown /> : <ChevronUp />}
+				</Button>
 			</StripHeader>
-			<ol className="min-h-0 flex-1 overflow-y-auto px-4 py-1.5" aria-label="Audit log lines">
+			<ol id={panelId} hidden={!open} className="min-h-0 flex-1 overflow-y-auto px-4 py-1.5" aria-label="Audit log lines">
 				{lines.length === 0 ? (
 					<li className="py-1 text-[13px] text-muted-foreground">The audit log is empty. Every observation and effect will be added here, hash-chained.</li>
 				) : (

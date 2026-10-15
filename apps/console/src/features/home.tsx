@@ -7,10 +7,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { builtOnRows } from "@/state/built-on";
 import { useConsole } from "@/state/console-context";
-import { currentEvaluation, quietOf, readyByException, runningAgents } from "@/state/derive";
+import { agentModelFor, currentEvaluation, quietOf, readyByException, runningAgents } from "@/state/derive";
 import { changeSummary, groupByTray, historyOf, notAffected, rowReason, TRAY_LABEL, TRAYS, type Tray } from "@/state/trays";
 import { PaneHeader } from "./context-timeline";
 import { TrayRow } from "./tray-row";
+import { scenarioMeta } from "./scenario-meta";
 import { CurrentResultsStrip, StartAgents } from "./work-graph";
 
 const EMPTY: Record<Tray, { title: string; note: string }> = {
@@ -52,6 +53,7 @@ export function Home({ tray, onTray }: { tray: Tray; onTray(next: Tray): void })
 				leftAlone={!degraded && quietOf(view, wi) !== null}
 				excepted={!degraded && readyByException(view, wi)}
 				running={running.has(wi.item.id)}
+				model={wi.item.source === "seeded" ? "Synthetic work · no model" : scenarioMeta(client.scenario, client.kind === "live").agentLabel ?? (client.kind === "mock" ? "Scripted replay · no model running" : agentModelFor(view, wi.item.id) ?? "Model not reported")}
 				onOpen={open}
 				settings={settings}
 				muted={options.muted}
@@ -104,7 +106,11 @@ export function Home({ tray, onTray }: { tray: Tray; onTray(next: Tray): void })
 					)}
 					{view.ready && hasRecords && !hasWork && (
 						<div className="grid place-items-center p-6">
-							<StartAgents onStart={() => client.api.startScenario(newIdempotencyKey())} />
+							<StartAgents onStart={async () => {
+								const result = await client.api.startScenario(newIdempotencyKey());
+								if (result.ok) onTray("working");
+								return result;
+							}} />
 						</div>
 					)}
 					<TabsContent value="needs-you" className="space-y-5 p-4">
@@ -154,7 +160,7 @@ function SummaryBand() {
 	if (!summary || !evaluation) return null;
 	const parts = [summary.lead, summary.detail, evaluation.proseOnly ? null : `${evaluation.stale} blocked · ${evaluation.untouched} left alone`].filter(Boolean);
 	return (
-		<p className="flex shrink-0 items-center gap-2 border-b bg-card/60 px-4 py-2 text-sm" data-testid="change-summary">
+		<p className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b bg-card/60 px-4 py-2 text-sm" data-testid="change-summary">
 			<Zap className="size-4 shrink-0 text-primary" aria-hidden />
 			<span className="font-semibold">{parts[0]}</span>
 			{parts.slice(1).map((part) => (

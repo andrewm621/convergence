@@ -164,13 +164,13 @@ export function createMockClient(options: MockOptions): MockClient {
 		for (const line of nextCell.activityLog) emit(line);
 	}
 
-	async function playOne(): Promise<void> {
+	async function playOne(showHint = true): Promise<void> {
 		if (!cell || !session) return;
 		const beat = script().beats[position];
 		if (!beat) return;
 		const hint = await beat.run(context(false, cell, session));
 		position += 1;
-		if (hint) for (const listener of uiListeners) listener(hint);
+		if (hint && showHint) for (const listener of uiListeners) listener(hint);
 	}
 
 	async function guarded(action: () => Promise<void>): Promise<void> {
@@ -204,7 +204,7 @@ export function createMockClient(options: MockOptions): MockClient {
 			stateListeners.add(listener);
 			return () => stateListeners.delete(listener);
 		},
-		next: () => guarded(playOne),
+		next: () => guarded(() => playOne()),
 		prev: () => guarded(() => rebuildTo(Math.max(0, position - 1))),
 		jump: (target) =>
 			guarded(async () => {
@@ -292,11 +292,14 @@ export function createMockClient(options: MockOptions): MockClient {
 				}, fail("Not connected"));
 			},
 			async startScenario() {
-				return withSession(async (s) => {
-					await s.seedIfEmpty();
-					await s.startAgents(Object.keys(s.scenario.workItems));
-					return { ok: true as const, message: "Agents started." };
-				}, fail("Not connected"));
+				if (!session || !ready) return fail("Not connected");
+				if (busy) return { ok: false, code: "REPLAY_BUSY", message: "Wait for the current replay step to finish." };
+				// Starting by hand is the first replay beat too. Keep the overview visible,
+				// advance the controls, and use this script's own start (including seeded fixtures).
+				await guarded(async () => {
+					if (position === 0) await playOne(false);
+				});
+				return { ok: true as const, message: "Replay started." };
 			},
 		},
 	};

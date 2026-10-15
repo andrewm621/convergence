@@ -76,6 +76,7 @@ describe("honest evidence labels", () => {
 
 	it("the ledger strip shows both checks for the replayed re-run", async () => {
 		await renderWithMock(<BottomStrip />, { beats: 8 });
+		await userEvent.click(screen.getByRole("button", { name: "Show audit details" }));
 		const lines = await screen.findByRole("list", { name: "Audit log lines" });
 		const claims = within(lines).getAllByText(CLAIMS_CHECK_LABEL);
 		expect(claims[0]).toHaveAttribute("title", CLAIMS_CHECK_HINT);
@@ -84,6 +85,7 @@ describe("honest evidence labels", () => {
 
 	it("the ledger strip says what happened in plain words: one chip a line, the code kept in data-reason, no raw check name", async () => {
 		await renderWithMock(<BottomStrip />, { beats: 5 });
+		await userEvent.click(screen.getByRole("button", { name: "Show audit details" }));
 		const lines = await screen.findByRole("list", { name: "Audit log lines" });
 		const chips = [...lines.querySelectorAll("[data-reason]")] as HTMLElement[];
 		expect(chips.length).toBeGreaterThan(0);

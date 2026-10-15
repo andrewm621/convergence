@@ -13,6 +13,41 @@ function lapsedOf(view: ViewState): boolean {
 }
 
 describe("mock replay of Scenario A runs the real reconciler", () => {
+	it("starting from Home advances the replay once, so Next reaches the typo without duplicate runs", async () => {
+		const mock = await startMock();
+		try {
+			expect((await mock.client.api.startScenario("home-start")).ok).toBe(true);
+			expect(mock.client.controls.getState().position).toBe(1);
+			expect(Object.keys(mock.view.workItems)).toHaveLength(2);
+			const ledgerLength = mock.view.ledger.length;
+			await mock.client.api.startScenario("home-start-again");
+			expect(mock.view.ledger).toHaveLength(ledgerLength);
+			await mock.next();
+			expect(mock.view.evaluation?.proseOnly).toBe(true);
+			expect(mock.client.controls.getState().position).toBe(2);
+			await mock.client.controls.reset();
+			await mock.client.api.startScenario("home-restart");
+			expect(mock.client.controls.getState().position).toBe(1);
+			expect(mock.view.ledger).toHaveLength(ledgerLength);
+		} finally {
+			mock.stop();
+		}
+	});
+
+	it("Home start honors the selected seeded script instead of registering the default agents", async () => {
+		const mock = await startMock({ script: "fanout" });
+		try {
+			await mock.client.api.startScenario("fanout-start");
+			expect(mock.client.controls.getState().position).toBe(1);
+			expect(Object.values(mock.view.workItems)).toHaveLength(40);
+			expect(Object.values(mock.view.workItems).every((wi) => wi.item.source === "seeded")).toBe(true);
+			await mock.next();
+			expect(mock.view.evaluation).toMatchObject({ evaluated: 40, stale: 8, untouched: 32 });
+		} finally {
+			mock.stop();
+		}
+	});
+
 	it("walks the PRD beats: typo, v2, conflict, promote, revalidate, promote", async () => {
 		const mock = await startMock();
 		expect(mock.beats.map((b) => b.title)).toHaveLength(9);

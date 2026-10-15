@@ -52,7 +52,13 @@ export function MockControls({ mock, initiallyVisible }: { mock: MockClient; ini
 		return () => window.removeEventListener("keydown", onKey);
 	}, [mock]);
 
-	if (!visible) return null;
+	if (!visible) return (
+		<div className="flex shrink-0 justify-end border-t bg-popover px-4 py-1">
+			<Button variant="ghost" size="xs" onClick={() => setVisible(true)} aria-label="Show replay controls" title="Show replay controls (h)">
+				<Eye aria-hidden /> Replay controls
+			</Button>
+		</div>
+	);
 	const total = state.beats.length;
 	const next = state.beats[state.position];
 	const last = state.position > 0 ? state.beats[state.position - 1] : undefined;
@@ -65,7 +71,7 @@ export function MockControls({ mock, initiallyVisible }: { mock: MockClient; ini
 			data-testid="mock-controls"
 			className="shrink-0 border-t bg-popover px-4 py-2.5"
 		>
-			<div className="flex items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<Film className="size-4 text-info" aria-hidden />
 				<span className="text-xs font-semibold tracking-wide text-info uppercase">Replay</span>
 				{state.scripts.length > 1 && (
@@ -104,7 +110,7 @@ export function MockControls({ mock, initiallyVisible }: { mock: MockClient; ini
 				</Button>
 			</div>
 
-			<div className="mt-2.5 flex items-center gap-1.5">
+			<div className="mt-2.5 flex flex-wrap items-center gap-1.5">
 				<ol className="flex flex-1 flex-wrap items-center gap-1" aria-label="Steps">
 					{state.beats.map((beat, index) => {
 						const played = index < state.position;

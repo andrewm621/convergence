@@ -28,6 +28,28 @@ function readable(root: HTMLElement): string {
 }
 
 describe("the home trays", () => {
+	it("reveals the running contributions after starting, with the replay position synchronized", async () => {
+		const user = userEvent.setup();
+		const harness = await renderWithMock(<HomeHarness />);
+		await user.click(await screen.findByRole("button", { name: "Start the scenario" }));
+		await waitFor(() => expect(screen.getByRole("tab", { name: /Working/ })).toHaveAttribute("data-state", "active"));
+		const list = screen.getByRole("list", { name: "Working" });
+		expect(within(list).getAllByRole("button")).toHaveLength(2);
+		expect(harness.client.controls.getState().position).toBe(1);
+		expect(screen.getByTestId("row-basis-WI-2")).toHaveTextContent("Scripted replay · no model running");
+		expect(screen.getByTestId("row-basis-WI-2")).toHaveTextContent("notifications v1");
+		expect(screen.queryByTestId("empty-needs-you")).toBeNull();
+	});
+
+	it("keeps a failed start on its current tray", async () => {
+		const user = userEvent.setup();
+		const harness = await renderWithMock(<HomeHarness />);
+		harness.client.api.startScenario = async () => ({ ok: false, code: "START_FAILED", message: "Unable to start" });
+		await user.click(await screen.findByRole("button", { name: "Start the scenario" }));
+		await waitFor(() => expect(screen.getByRole("button", { name: "Start the scenario" })).toBeEnabled());
+		expect(screen.getByRole("tab", { name: /Needs you/ })).toHaveAttribute("data-state", "active");
+	});
+
 	it("says nothing needs you while both agents are working, and counts them", async () => {
 		await renderWithMock(<HomeHarness />, { beats: 1 });
 		await waitFor(() => expect(screen.getByTestId("tray-count-working")).toHaveTextContent("2"));
@@ -57,6 +79,7 @@ describe("the home trays", () => {
 		const list = await screen.findByRole("list", { name: "Working" });
 		const row = within(list).getByRole("button", { name: /WI-1/ });
 		expect(within(row).getByText("Left alone")).toBeInTheDocument();
+		expect(within(row).getByText("Agent still working")).toBeInTheDocument();
 		expect(screen.getByTestId("row-reason-WI-1")).toHaveTextContent("nothing it relies on changed");
 	});
 
